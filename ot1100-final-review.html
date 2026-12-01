@@ -15,8 +15,7 @@
 <section class="result" id="result"><div class="scoreline"><div class="score" id="score">0</div><div><h2 id="result-title">회차 완료</h2><p id="result-copy"></p></div></div><ul class="wrong-list" id="wrong-list"></ul><div class="actions"><button class="btn" id="retry">오답 다시 풀기</button><button class="btn secondary" id="again">새 회차 시작</button></div></section>
 <p class="foot">정답을 고르면 파싱 또는 번역의 정답과 히브리어 발음을 로마자로 보여줍니다. 점수와 최고 기록은 브라우저별로 저장됩니다. 발음 표기는 학습을 돕는 근사 로마자 표기입니다.</p>
 </main>
-<script>
-const bank=[];
+<script>const bank=[];
 const translations=[];
 function T(ch,unit,he,ko){translations.push({ch,unit,he,ko});}
 function P(ch,form,root,stem,tense,person,suffix=''){
@@ -152,20 +151,25 @@ function readHebrew(s){
   const c=chars[i];
   if(cons[c]!==undefined){
    let ms=''; let j=i+1; while(j<chars.length&&/[\u0591-\u05C7]/.test(chars[j])){ms+=chars[j];j++}
+   const initial=i===0||chars.slice(0,i).at(-1)===' '||chars.slice(0,i).at(-1)==='־';
    const vowel=[...ms].find(m=>marks[m]&&m!=='ְ');
-   const initial=i===0||chars[i-1]===' '||chars[i-1]==='־';
+   // Treat matres lectionis as vowels so וֹ and וּ are not rendered twice.
    if(c==='ו'&&ms.includes('ֹ'))out+='o';
    else if(c==='ו'&&ms.includes('ּ')&&!ms.includes('ְ'))out+='u';
-   else if(c==='י'&&vowel&&['ִ','ֵ'].includes(vowel))out+='y';
+   else if(c==='י'&&vowel&&['ִ','ֵ'].includes(vowel))out+=marks[vowel];
    else {
     let cv=cons[c];
     if(c==='א'&&initial)cv="'";
     if(c==='ע'&&initial)cv="'";
-    if(ms.includes('ּ')&&!initial&&['ת','כ','ך','פ','ף','ק','מ','נ','ל','ר','ש'].includes(c))cv+=cv;
+    if(c==='ש')cv=ms.includes('ׂ')?'s':'sh';
+    // Dagesh hardens a consonant; it does not double it in this reading aid.
+    if(c==='ו'&&ms.includes('ְ'))cv='v';
     out+=cv;
    }
    if(ms.includes('ְ')){if(initial)out+='e'}
-   else for(const m of ms)if(marks[m])out+=marks[m];
+   else if(!(c==='ו'&&(ms.includes('ֹ')||(ms.includes('ּ')&&!ms.includes('ְ'))))&&!(c==='י'&&vowel&&['ִ','ֵ'].includes(vowel))){
+    for(const m of ms)if(marks[m])out+=marks[m];
+   }
    // A word-final he after a vowel is a silent vowel letter, not an h sound.
    if(c==='ה'&&j===chars.length&&ms.length===0&&out.length&&/[aeiou]$/.test(out))out=out.slice(0,-1);
    i=j-1;
@@ -211,5 +215,4 @@ function finish(){$('quiz').style.display='none';$('result').style.display='bloc
 $('start').onclick=()=>{const f=$('filter').value,pool=bank.filter(x=>f==='all'||x.type===f),n=$('count').value==='all'?pool.length:Number($('count').value);begin(shuffle(pool).slice(0,n))};
 $('next').onclick=()=>{if(index<session.length-1){index++;render()}else finish()};$('quit').onclick=()=>{if(confirm('이번 회차를 끝내고 처음 화면으로 돌아갈까요?')){$('quiz').style.display='none';$('setup').classList.remove('hidden')}};
 $('retry').onclick=()=>begin(wrong);$('again').onclick=()=>{$('result').style.display='none';$('setup').classList.remove('hidden')};$('filter').onchange=updateCount;updateStats();updateCount();
-
 </script></body></html>
