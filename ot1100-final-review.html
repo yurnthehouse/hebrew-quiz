@@ -267,7 +267,7 @@ function updateCount(){const p=poolForSetup();$('bank-size').textContent=`선택
 function weightedOrder(items){return items.map(x=>({x,k:Math.pow(Math.random(),1/(1+record(x).wrongCount*0.9+(record(x).mastered?0:0.25)))})).sort((a,b)=>b.k-a.k).map(v=>v.x)}
 function updateScoreline(){$('live-score').textContent=mode==='recall'?`기억났어 ${sessionCorrect} · 답변 ${sessionAnswered}`:`정답 ${sessionCorrect} · 풀이 ${sessionAnswered}`}
 function start(items){
- mode=document.body.dataset.mode||'recall';session=weightedOrder(items).map(x=>({...x,_finalReview:false}));index=0;score=0;wrongSession=[];deferred=[];roundEnd=session.length;roundNumber=1;sessionAnswered=0;sessionCorrect=0;
+ mode=document.body.dataset.mode||'recall';session=weightedOrder(items).map(x=>({...x,_finalReview:false,choices:shuffle(x.options.map((v,i)=>({v,ok:i===0})))}));index=0;score=0;wrongSession=[];deferred=[];roundEnd=session.length;roundNumber=1;sessionAnswered=0;sessionCorrect=0;
  $('setup').classList.add('hidden');$('result').style.display='none';$('quiz').style.display='block';render();
 }
 function render(){
@@ -289,7 +289,7 @@ function showAnswer(x){
 }
 function reveal(){const x=session[index];showAnswer(x);$('recall-answer').hidden=false;$('reveal').hidden=true}
 function addRetry(x,delay){
- const pos=Math.min(index+1+delay,roundEnd);const retry={...x,_finalReview:false};session.splice(pos,0,retry);roundEnd++;
+ const pos=Math.min(index+1+delay,roundEnd);const retry={...x,_finalReview:false,choices:shuffle(x.options.map((v,i)=>({v,ok:i===0})))};session.splice(pos,0,retry);roundEnd++;
 }
 function rate(value){
  const x=session[index],r=record(x);r.attempts++;sessionAnswered++;
