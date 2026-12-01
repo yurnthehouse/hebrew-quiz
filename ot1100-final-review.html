@@ -145,14 +145,32 @@ for(const r of rows) P(...r);
 ].forEach(r=>P(...r));
 // Transliteration is intentionally a readable classroom approximation.
 function readHebrew(s){
- const cons={'א':'','ב':'b','ג':'g','ד':'d','ה':'h','ו':'v','ז':'z','ח':'kh','ט':'t','י':'y','כ':'k','ך':'k','ל':'l','מ':'m','ם':'m','נ':'n','ן':'n','ס':'s','ע':'','פ':'p','ף':'p','צ':'ts','ץ':'ts','ק':'q','ר':'r','ש':'sh','ת':'t'};
- const marks={'ַ':'a','ָ':'a','ֶ':'e','ֵ':'e','ִ':'i','ֹ':'o','ֻ':'u','ְ':'','ֲ':'a','ֱ':'e','ֳ':'o'}; let out='';
- const chars=[...s];
+ const cons={'א':'','ב':'b','ג':'g','ד':'d','ה':'h','ו':'v','ז':'z','ח':'kh','ט':'t','י':'y','כ':'k','ך':'kh','ל':'l','מ':'m','ם':'m','נ':'n','ן':'n','ס':'s','ע':'','פ':'p','ף':'f','צ':'ts','ץ':'ts','ק':'q','ר':'r','ש':'sh','ת':'t'};
+ const marks={'ַ':'a','ָ':'a','ֶ':'e','ֵ':'e','ִ':'i','ֹ':'o','ֻ':'u','ְ':'','ֲ':'a','ֱ':'e','ֳ':'o'};
+ const chars=[...s]; let out='';
  for(let i=0;i<chars.length;i++){
-  const c=chars[i]; if(cons[c]!==undefined){let ms='';for(let j=i+1;j<chars.length&&/[\u0591-\u05C7]/.test(chars[j]);j++)ms+=chars[j];
-    const carrier=(c==='ו'&&/[ֹֻּ]/.test(ms))||(c==='י'&&/[ִֵ]/.test(ms)); if(!carrier)out+=cons[c];
-    for(const m of ms)if(marks[m])out+=marks[m];
-  }else if(marks[c])out+=marks[c];else if(c==='־'||c==='-'||c===' '||c==='׃'||c==='׀'||c==='׃')out+=c==='־'?'-':c;
+  const c=chars[i];
+  if(cons[c]!==undefined){
+   let ms=''; let j=i+1; while(j<chars.length&&/[\u0591-\u05C7]/.test(chars[j])){ms+=chars[j];j++}
+   const vowel=[...ms].find(m=>marks[m]&&m!=='ְ');
+   const initial=i===0||chars[i-1]===' '||chars[i-1]==='־';
+   if(c==='ו'&&ms.includes('ֹ'))out+='o';
+   else if(c==='ו'&&ms.includes('ּ')&&!ms.includes('ְ'))out+='u';
+   else if(c==='י'&&vowel&&['ִ','ֵ'].includes(vowel))out+='y';
+   else {
+    let cv=cons[c];
+    if(c==='א'&&initial)cv="'";
+    if(c==='ע'&&initial)cv="'";
+    if(ms.includes('ּ')&&!initial&&['ת','כ','ך','פ','ף','ק','מ','נ','ל','ר','ש'].includes(c))cv+=cv;
+    out+=cv;
+   }
+   if(ms.includes('ְ')){if(initial)out+='e'}
+   else for(const m of ms)if(marks[m])out+=marks[m];
+   // A word-final he after a vowel is a silent vowel letter, not an h sound.
+   if(c==='ה'&&j===chars.length&&ms.length===0&&out.length&&/[aeiou]$/.test(out))out=out.slice(0,-1);
+   i=j-1;
+  }else if(c==='־')out+='-';
+  else if(c===' '||c==='׃'||c==='׀')out+=c;
  }
  return out.replace(/\s+/g,' ').trim().replace(/(^|\s)-/g,'$1').replace(/-($|\s)/g,'$1');
 }
